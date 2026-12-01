@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#ff7e3d">
+<title>Bhaago Bike! · Indian street bike-brawl racer</title>
+<meta name="description" content="Kick rivals, honk through traffic and dodge the challan on wild Indian roads. Free, no ads, dialogue in 7 Indian languages.">
+<link rel="icon" type="image/png" href="icon-512.png">
+<link rel="apple-touch-icon" href="icon-512.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Bhaago Bike!">
+<meta property="og:description" content="Kick rivals, honk through traffic and dodge the challan on wild Indian roads.">
+<meta property="og:image" content="https://bhaagobike.sudochad.app/og.png">
+<meta property="og:url" content="https://bhaagobike.sudochad.app/">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  @font-face{font-family:'Baloo 2';src:url('fonts/Baloo2.ttf') format('truetype');font-weight:400 800;font-display:swap}
+  /* same family name, per script: Telugu and Tamil glyphs come from Baloo's sister fonts */
+  @font-face{font-family:'Baloo 2';src:url('fonts/BalooTammudu2.ttf') format('truetype');font-weight:400 800;font-display:swap;unicode-range:U+0C00-0C7F}
+  @font-face{font-family:'Baloo 2';src:url('fonts/BalooThambi2.ttf') format('truetype');font-weight:400 800;font-display:swap;unicode-range:U+0B80-0BFF}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  html,body{margin:0;height:100%;overflow:hidden;background:#1a1020;color:#fff;
+    font-family:'Baloo 2',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;touch-action:none;overscroll-behavior:none}
+  canvas{position:fixed;inset:0;display:block}
+  button{font-family:inherit;cursor:pointer}
+  .hidden{display:none!important}
+
+  /* ---------- HUD ---------- */
+  #hud{position:fixed;inset:0;pointer-events:none}
+  .hud-tl{position:absolute;left:calc(12px + env(safe-area-inset-left));top:8px}
+  #pos{font-size:36px;font-weight:800;line-height:1;text-shadow:0 2px 0 #000,0 0 10px rgba(0,0,0,.5)}
+  #pos sup{font-size:16px}
+  #pos span{font-size:18px;opacity:.75;margin-left:2px}
+  .bar{width:150px;height:12px;background:rgba(0,0,0,.45);border-radius:8px;border:2px solid rgba(255,255,255,.75);overflow:hidden;margin-top:4px}
+  #hp{height:100%;width:100%;background:linear-gradient(90deg,#2ecc71,#a3e635);transition:width .15s}
+  #hp.low{background:linear-gradient(90deg,#e63946,#ff8c42)}
+  .prog{position:relative;width:170px;height:8px;background:rgba(0,0,0,.45);border-radius:6px;margin-top:8px}
+  #progFill{position:absolute;left:0;top:0;bottom:0;background:#ffd400;border-radius:6px}
+  .pdot{position:absolute;top:-3px;width:6px;height:14px;border-radius:3px;background:#fff;opacity:.75;transform:translateX(-50%)}
+  .pdot.me{background:#ff7b00;opacity:1;width:9px;border:2px solid #fff;z-index:2}
+  .lbl{font-size:12px;font-weight:700;opacity:.9;text-shadow:0 1px 0 #000}
+
+  .hud-tr{position:absolute;right:calc(12px + env(safe-area-inset-right));top:8px;text-align:right;display:flex;gap:10px;align-items:flex-start}
+  #cash{font-size:24px;font-weight:800;color:#ffe066;line-height:1.1;text-shadow:0 2px 0 #000}
+  #fines{font-size:15px;font-weight:800;color:#ff8080;text-shadow:0 1px 0 #000}
+  #pauseBtn{pointer-events:auto;width:44px;height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.7);
+    background:rgba(0,0,0,.35);color:#fff;font-size:18px;font-weight:800}
+
+  #speedo{position:absolute;left:50%;top:6px;transform:translateX(-50%);text-align:center;line-height:1}
+  #kmh{font-size:42px;font-weight:800;text-shadow:0 2px 0 #000,0 0 12px rgba(0,0,0,.5)}
+  #kmh.over{color:#ff4d4d}
+  #speedo small{display:block;font-size:13px;font-weight:700;opacity:.85}
+  #zone{display:inline-block;margin-top:3px;font-size:13px;font-weight:800;background:#fff;color:#d62828;border:3px solid #d62828;
+    border-radius:20px;padding:0 8px}
+  #police{display:inline-block;margin-top:4px;font-size:14px;font-weight:800;padding:1px 10px;border-radius:20px;animation:siren .5s steps(1) infinite}
+  @keyframes siren{0%{background:#e60000}50%{background:#1c3dff}}
+
+  #toast{position:absolute;left:50%;top:27%;transform:translate(-50%,0) scale(.9);max-width:80vw;text-align:center;
+    background:rgba(20,10,30,.78);border:2px solid #ffd400;border-radius:14px;padding:4px 14px;font-size:18px;font-weight:700;
+    opacity:0;transition:opacity .2s,transform .2s}
+  #toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
+  /* dialogue subtitles */
+  #sub{position:absolute;left:50%;bottom:16px;transform:translate(-50%,8px);max-width:min(46vw,520px);text-align:center;pointer-events:none;
+    background:rgba(0,0,0,.62);border-radius:12px;padding:3px 12px;font-size:18px;font-weight:700;line-height:1.3;opacity:0;transition:opacity .15s,transform .15s}
+  #sub b{color:#ffd400}
+  #sub.show{opacity:1;transform:translate(-50%,0)}
+  .desktop #sub{bottom:24px;max-width:70vw}
+  #big{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-size:min(22vh,110px);font-weight:800;color:#ffd400;
+    text-shadow:4px 4px 0 #e63946,8px 8px 0 #1d3557;opacity:0;pointer-events:none;white-space:nowrap}
+  #big.pop{animation:pop .9s ease-out forwards}
+  @keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(2.2)}20%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(.9)}}
+  #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+
+  /* challan slip */
+  #slip{position:absolute;left:50%;top:50%;width:min(330px,78vw);transform:translate(-50%,-50%) rotate(-2.5deg);background:#fffbea;color:#1d1d1d;
+    border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.5);overflow:hidden;font-family:'Courier New',monospace;animation:slipIn .35s ease-out}
+  @keyframes slipIn{from{transform:translate(-50%,-30%) rotate(8deg);opacity:0}}
+  #slip .sh{background:#d62828;color:#fff;font-family:'Baloo 2',sans-serif;font-weight:800;font-size:20px;padding:4px 12px;letter-spacing:1px}
+  #slip .sb{padding:8px 12px 12px;font-size:14px;position:relative}
+  #slip .amt{font-size:28px;font-weight:800;margin-top:4px;font-family:'Baloo 2',sans-serif}
+  #slip .stamp{position:absolute;right:10px;bottom:8px;border:3px solid #d62828;color:#d62828;font-weight:800;padding:0 6px;transform:rotate(-14deg);
+    font-family:'Baloo 2',sans-serif;font-size:18px;opacity:.85}
+
+  /* controls */
+  #controls{position:absolute;inset:0;pointer-events:none}
+  #steer{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:14px;width:200px;height:100px;pointer-events:auto;display:flex;gap:10px;touch-action:none}
+  #steer div{flex:1;border-radius:22px;background:rgba(0,0,0,.28);border:3px solid rgba(255,255,255,.55);display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:800}
+  #steer div.on{background:rgba(255,255,255,.38)}
+  .act{position:absolute;pointer-events:auto;border:3px solid rgba(255,255,255,.65);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;
+    flex-direction:column;line-height:1;touch-action:none;text-shadow:0 1px 0 rgba(0,0,0,.5)}
+  .act.on{transform:scale(.92);filter:brightness(1.4)}
+  .act i{font-style:normal;font-size:26px}
+  .act b{font-size:13px;margin-top:2px}
+  #bKick{right:calc(14px + env(safe-area-inset-right));bottom:34px;width:96px;height:96px;border-radius:50%;background:rgba(230,57,70,.6)}
+  #bHorn{right:calc(122px + env(safe-area-inset-right));bottom:80px;width:70px;height:70px;border-radius:50%;background:rgba(255,183,3,.55)}
+  #bBrake{right:calc(122px + env(safe-area-inset-right));bottom:12px;width:70px;height:58px;border-radius:16px;background:rgba(0,0,0,.4)}
+  .desktop #steer,.desktop .act{display:none}
+
+  /* ---------- screens ---------- */
+  .screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:12px calc(16px + env(safe-area-inset-right)) 12px calc(16px + env(safe-area-inset-left));
+    background:radial-gradient(ellipse at center,rgba(0,0,0,.05),rgba(0,0,0,.55))}
+  .titlebox{text-align:center}
+  .logo{font-size:min(15vh,10vw);font-weight:800;line-height:.92;color:#ffd400;letter-spacing:2px;transform:rotate(-3deg);
+    text-shadow:3px 3px 0 #e63946,6px 6px 0 #1d3557,0 0 30px rgba(0,0,0,.4)}
+  .tag{font-size:min(5.5vh,24px);font-weight:700;margin-top:10px;text-shadow:0 2px 0 #000}
+  .route{display:inline-block;margin-top:6px;font-size:15px;font-weight:700;background:rgba(0,0,0,.45);padding:2px 12px;border-radius:20px;border:2px solid rgba(255,255,255,.3)}
+  .row{display:flex;gap:12px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+  .btn-main{background:linear-gradient(#ffb347,#f3722c);border:none;border-radius:14px;padding:6px 30px;font-size:26px;font-weight:800;color:#fff;
+    box-shadow:0 5px 0 #a4441b;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+  .btn-main:active,.btn-sec:active{transform:translateY(3px);box-shadow:0 2px 0 #a4441b}
+  .btn-sec{background:linear-gradient(#2a9d8f,#1f7a6f);border:none;border-radius:14px;padding:6px 22px;font-size:22px;font-weight:800;color:#fff;box-shadow:0 5px 0 #13524a}
+  .btn-ghost{background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.5);border-radius:12px;padding:4px 16px;font-size:18px;font-weight:700;color:#fff}
+  .wallet{margin-top:10px;font-size:20px;font-weight:800;color:#ffe066;text-shadow:0 2px 0 #000}
+  .hint{margin-top:4px;font-size:13px;opacity:.8}
+
+  .panel{background:rgba(22,12,34,.92);border-radius:18px;padding:12px 18px 16px;max-height:100%;max-width:100%;overflow:auto;border:3px solid #ffd400;
+    box-shadow:0 10px 40px rgba(0,0,0,.5);position:relative}
+  .panel::before{content:"";display:block;height:8px;margin:-12px -18px 10px;
+    background:repeating-linear-gradient(90deg,#e63946 0 18px,#ffd400 18px 36px,#2a9d8f 36px 54px,#f3722c 54px 72px,#3a86ff 72px 90px)}
+  .panel h2{margin:0 0 6px;font-size:28px;line-height:1.1;color:#ffd400}
+  .cards{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
+  .card{min-width:180px;flex:1;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.18);border-radius:14px;padding:8px 10px;text-align:left}
+  .card.sel{border-color:#ffd400;background:rgba(255,212,0,.12)}
+  .card .sw{height:8px;border-radius:4px;margin-bottom:6px}
+  .card h3{margin:0;font-size:18px;line-height:1.1}
+  .card p{margin:2px 0 6px;font-size:12px;opacity:.8;min-height:30px}
+  .stat{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;margin:2px 0}
+  .stat span{width:52px;opacity:.85}
+  .stat div{flex:1;height:6px;background:rgba(255,255,255,.15);border-radius:3px;overflow:hidden}
+  .stat div i{display:block;height:100%;background:#ffd400}
+  .card button{width:100%;margin-top:6px;padding:3px 0;font-size:16px}
+  .res{display:grid;grid-template-columns:1fr auto;gap:2px 24px;font-size:17px;margin:6px 0}
+  .res .neg{color:#ff8080}.res .pos{color:#8ef58e}
+  .res .tot{border-top:2px dashed rgba(255,255,255,.35);padding-top:4px;font-weight:800;font-size:20px}
+  .res small{opacity:.75;font-size:13px}
+
+  /* settings */
+  .gear{position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));width:48px;height:48px;border-radius:14px;
+    border:2px solid rgba(255,255,255,.6);background:rgba(0,0,0,.35);font-size:24px;line-height:1;color:#fff}
+  .gear.small{top:10px;right:10px;width:38px;height:38px;font-size:18px}
+  .settings h2{margin-bottom:2px;font-size:24px}
+  .srow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+  .srow.two{gap:24px}.srow.two>.srow{flex:1;border:0;padding:0}
+  .slbl{font-weight:800;font-size:17px;min-width:110px}
+  .snote{font-size:12px;font-weight:500;opacity:.75;margin-top:3px;max-width:380px}
+  .snote.warn{color:#ffcf5c;opacity:1}
+  .plink{color:#ffd400;font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+  .chip{border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;border-radius:20px;padding:2px 12px;font-size:16px;font-weight:700}
+  .chip.sel{background:#ffd400;border-color:#ffd400;color:#2b1700}
+  .ddbtn{display:flex;align-items:center;gap:10px;min-width:170px;justify-content:space-between;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;border-radius:12px;padding:3px 12px;text-align:left}
+  .ddbtn::after{content:'▾';font-size:18px;opacity:.8}
+  .ddbtn.open{border-color:#ffd400}
+  .lname{display:flex;flex-direction:column;line-height:1.1}
+  .lname b{font-size:17px;font-weight:800}
+  .lname small{font-size:12px;font-weight:600;opacity:.7}
+  .ddlist{position:fixed;z-index:40;background:#2a1a33;border:2px solid #ffd400;border-radius:12px;overflow-y:auto;padding:4px;box-shadow:0 10px 30px rgba(0,0,0,.55)}
+  .ddopt{display:flex;width:100%;align-items:center;gap:10px;justify-content:space-between;background:none;border:0;color:#fff;border-radius:8px;padding:4px 10px;text-align:left}
+  .ddopt+.ddopt{margin-top:2px}
+  .ddopt.sel{background:#ffd400;color:#2b1700}
+  .ddopt.sel::after{content:'✔';font-weight:800}
+  .tog{min-width:74px;border-radius:20px;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;font-size:16px;font-weight:800;padding:3px 12px}
+  .tog.on{background:#2a9d8f;border-color:#2a9d8f}
+  .tog.spicy.on{background:#e63946;border-color:#e63946}
+  .confirm{position:absolute;inset:0;background:rgba(10,5,20,.85);display:flex;align-items:center;justify-content:center;border-radius:14px;padding:12px}
+  .cbox{text-align:center;max-width:380px}.cbox p{font-size:17px;font-weight:600}
+  #rotate{position:fixed;inset:0;background:#1a1020;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+    font-size:22px;font-weight:700;z-index:50;padding:24px}
+  #rotate .ph{font-size:64px;animation:rot 1.6s ease-in-out infinite}
+  @keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="hud" class="hidden">
+  <div class="hud-tl">
+    <div id="pos">8<sup>th</sup><span>/8</span></div>
+    <div class="bar"><div id="hp"></div></div>
+    <div class="prog" id="prog"><div id="progFill"></div></div>
+  </div>
+  <div id="speedo"><b id="kmh">0</b><small data-i18n="kmh">km/h</small><div id="zone" class="hidden">60</div><div><span id="police" class="hidden" data-i18n="police">🚨 POLICE</span></div></div>
+  <div class="hud-tr">
+    <div><div id="cash">₹0</div><div id="fines">Challan ₹0</div></div>
+    <button id="pauseBtn" aria-label="Pause">❚❚</button>
+  </div>
+  <div id="toast"></div>
+  <div id="sub"></div>
+  <div id="big"></div>
+  <div id="flash"></div>
+  <div id="slip" class="hidden"><div class="sh" id="slipH">TRAFFIC CHALLAN</div><div class="sb"><div id="slipR"></div><div class="amt" id="slipA"></div><div class="stamp" id="slipStamp">CHALLAN</div></div></div>
+  <div id="controls">
+    <div id="steer"><div id="sL">◀</div><div id="sR">▶</div></div>
+    <div class="act" id="bHorn" data-k="horn"><i>📣</i><b data-i18n="horn">HORN</b></div>
+    <div class="act" id="bBrake" data-k="brake"><b style="font-size:15px" data-i18n="brake">BRAKE</b></div>
+    <div class="act" id="bKick" data-k="kick"><i>🦶</i><b data-i18n="kick">KICK</b></div>
+  </div>
+</div>
+
+<div id="sTitle" class="screen">
+  <button class="gear" id="bSettings" aria-label="Settings">⚙️</button>
+  <div class="titlebox">
+    <div class="logo">BHAAGO<br>BIKE!</div>
+    <div class="tag" data-i18n="tag">Kick. Honk. Dodge the challan.</div>
+    <div class="route" id="tRoute"></div>
+    <div class="row"><button class="btn-main" id="bRace" data-i18n="race">RACE ▶</button><button class="btn-sec" id="bGarage" data-i18n="garage">GARAGE</button></div>
+    <div class="wallet" id="tWallet"></div>
+    <div class="hint" id="tHint"></div>
+  </div>
+</div>
+
+<div id="sGarage" class="screen hidden">
+  <div class="panel" style="width:min(820px,100%)">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 data-i18n="garage">Garage</h2><div class="wallet" id="gWallet" style="margin:0"></div></div>
+    <div class="cards" id="cards"></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn-ghost" id="gBack" data-i18n="back">◀ Back</button><button class="btn-main" id="gRace" style="font-size:22px" data-i18n="race">RACE ▶</button></div>
+  </div>
+</div>
+
+<div id="sResults" class="screen hidden">
+  <div class="panel" style="width:min(460px,100%)">
+    <button class="gear small" id="rSettings" aria-label="Settings">⚙️</button>
+    <h2 id="rTitle">You finished 1st!</h2>
+    <div id="rSub" style="font-size:14px;opacity:.85"></div>
+    <div class="res" id="rList"></div>
+    <div class="row"><button class="btn-ghost" id="rHome" data-i18n="home">Home</button><button class="btn-sec" id="rGarage" data-i18n="garage">Garage</button><button class="btn-main" id="rNext">NEXT ▶</button></div>
+  </div>
+</div>
+
+<div id="sPause" class="screen hidden">
+  <div class="panel" style="text-align:center;min-width:260px">
+    <h2 data-i18n="paused">Paused</h2>
+    <div class="row" style="flex-direction:column;align-items:stretch">
+      <button class="btn-main" id="pResume" data-i18n="resume">RESUME</button>
+      <button class="btn-ghost" id="pSettings">⚙️ <span data-i18n="settings">Settings</span></button>
+      <button class="btn-ghost" id="pQuit" data-i18n="quit">Quit race</button>
+    </div>
+  </div>
+</div>
+
+<div id="sSettings" class="screen hidden">
+  <div class="panel settings" style="width:min(640px,100%)">
+    <h2 data-i18n="sTitle">Settings</h2>
+    <div class="srow"><div class="slbl"><span data-i18n="sLang">Dialogue</span><div class="snote" data-i18n="sLangNote"></div></div><button class="ddbtn" id="setLangBtn"></button></div>
+    <div class="srow"><div class="slbl"><span data-i18n="sVoice">Voices</span><div class="snote" id="setVoiceNote"></div></div><div style="text-align:right"><button class="tog" id="setVoice">On</button><br><button class="btn-ghost hidden" id="setInstall" style="font-size:15px;margin-top:4px;padding:2px 12px">⬇ Install voice</button></div></div>
+    <div class="srow"><div class="slbl" data-i18n="sMusic">Music</div><button class="tog" id="setMusic">On</button></div>
+    <div class="srow"><div class="slbl"><span data-i18n="sGaali">Desi Gaali Mode</span><div class="snote" data-i18n="sGaaliDesc"></div></div><button class="tog spicy" id="setGaali">Off</button></div>
+    <div class="row" style="justify-content:space-between;align-items:center"><button class="btn-ghost" id="setTest" data-i18n="test">🔊 Test voice</button><a class="plink" id="setPrivacy" href="https://sudochad.github.io/bhaago-bike-privacy/" target="_blank" rel="noopener" data-i18n="privacy">🔒 Privacy policy</a><button class="btn-main" id="setDone" data-i18n="done" style="font-size:22px">Done</button></div>
+    <div id="sConfirm" class="confirm hidden">
+      <div class="cbox">
+        <div style="font-size:40px">🤬</div>
+        <p data-i18n="gaaliConfirm"></p>
+        <div class="row"><button class="btn-ghost" id="cNo" data-i18n="cancel">Cancel</button><button class="btn-main" id="cYes" data-i18n="yes16" style="font-size:20px">Yes, I'm 16+</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="setLangs" class="ddlist hidden"></div>
+
+<div id="rotate" class="hidden"><div class="ph">📱</div><div data-i18n="rotate">Rotate your phone sideways</div><div style="font-size:15px;opacity:.7;margin-top:6px" data-i18n="rotateSub">Bhaago Bike! plays in landscape</div></div>
+
+<script src="i18n.js"></script>
+<script src="i18n-chatter.js"></script>
+<script src="audio.js"></script>
+<script src="voices/index.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
